@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Birthday Code Quest: Save the Party!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #070a19;
+      --bg-card: #121733;
+      --neon-cyan: #22d3ee;
+      --neon-gold: #fbbf24;
+      --neon-purple: #a855f7;
+      --neon-emerald: #10b981;
+      --neon-rose: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(168, 85, 247, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, rgba(34, 211, 238, 0.18) 0%, transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Tactile Arcade Buttons */
+    .btn-arcade {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+    .btn-arcade:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+    }
+    .btn-arcade:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Keyframe Animations */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .animate-float {
+      animation: float 3.2s ease-in-out infinite;
+    }
+
+    @keyframes glitch {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-2px, 2px) rotate(-1deg); }
+      40% { transform: translate(2px, -1px) rotate(1deg); }
+      60% { transform: translate(-1px, -2px) rotate(0deg); }
+      80% { transform: translate(2px, 1px) rotate(1deg); }
+    }
+    .animate-glitch {
+      animation: glitch 2.4s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(34, 211, 238, 0.3); }
+      50% { box-shadow: 0 0 32px rgba(34, 211, 238, 0.65); }
+    }
+    .glow-cyan {
+      animation: pulseGlow 2.8s infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1024;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    /* Print Certificate Only Mode */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-certificate, #printable-certificate * {
+        visibility: visible;
+      }
+      #printable-certificate {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: 4px solid #f59e0b !important;
+        background: #0f172a !important;
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-5 selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Starfield Background Canvas -->
+  <canvas id="starfield-canvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <!-- Victory Confetti Canvas -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+  <!-- Top HUD Bar -->
+  <header class="relative z-10 w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 bg-[#121733]/90 backdrop-blur-md border border-indigo-500/35 rounded-2xl px-4 py-3 shadow-xl mb-4">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-md">
+        ⚡
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-wide text-white leading-tight">Birthday Code Quest</h1>
+        <p class="text-xs text-cyan-300 font-code" id="hud-player-label">Hero: Code Hero</p>
+      </div>
+    </div>
+
+    <!-- Power Core Progress Indicators -->
+    <div id="hud-progress" class="hidden items-center gap-1.5 sm:gap-2">
+      <span class="text-xs uppercase tracking-wider text-slate-400 mr-1 hidden sm:inline">Cores:</span>
+      <div id="core-dots" class="flex items-center gap-1.5"></div>
+    </div>
+
+    <!-- Timer, Hint & Sound Controls -->
+    <div class="flex items-center gap-2">
+      <span id="hud-timer" class="hidden font-code text-xs bg-slate-900/90 border border-slate-700 text-amber-300 px-2.5 py-2 rounded-xl">
+        00:00
+      </span>
+      <button id="btn-hint" onclick="toggleHint()" class="hidden btn-arcade bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm px-3 py-2 rounded-xl items-center gap-1.5">
+        <span>💡</span><span>Hint</span>
+      </button>
+      <button id="btn-sound" onclick="toggleSound()" class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl" title="Toggle Sound Effects">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Interactive Stage -->
+  <main class="relative z-10 w-full max-w-4xl flex-1 flex flex-col justify-center">
+
+    <!-- ==================== SCREEN 1: START & CHARACTER INTRO ==================== -->
+    <section id="screen-start" class="bg-[#121733]/95 border-2 border-cyan-500/40 rounded-3xl p-5 sm:p-8 shadow-2xl glow-cyan text-center">
+
+      <!-- Cast Trio: Sparky, Aria & Byte -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-6 max-w-xl mx-auto mb-5 items-end">
+        <!-- Sparky -->
+        <div class="flex flex-col items-center animate-float">
+          <div class="w-16 h-16 sm:w-22 sm:h-22 rounded-2xl bg-cyan-950/90 border-2 border-cyan-400 p-2 shadow-lg flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <line x1="50" y1="8" x2="50" y2="22" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="50" cy="7" r="6" fill="#fbbf24"/>
+              <rect x="10" y="42" width="10" height="22" rx="4" fill="#38bdf8"/>
+              <rect x="80" y="42" width="10" height="22" rx="4" fill="#38bdf8"/>
+              <rect x="20" y="22" width="60" height="56" rx="16" fill="#0284c7" stroke="#7dd3fc" stroke-width="3"/>
+              <rect x="28" y="32" width="44" height="32" rx="9" fill="#0f172a"/>
+              <path d="M 35 46 Q 40 39 45 46" stroke="#22d3ee" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M 55 46 Q 60 39 65 46" stroke="#22d3ee" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M 42 54 Q 50 61 58 54" stroke="#fbbf24" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+              <rect x="36" y="82" width="28" height="12" rx="5" fill="#fbbf24"/>
+            </svg>
+          </div>
+          <span class="mt-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-cyan-300">Sparky</span>
+          <span class="text-[10px] text-slate-400 hidden sm:inline">Helper Bot</span>
+        </div>
+
+        <!-- Aria -->
+        <div class="flex flex-col items-center animate-float" style="animation-delay: 0.4s;">
+          <div class="w-18 h-18 sm:w-24 sm:h-24 rounded-2xl bg-emerald-950/90 border-2 border-emerald-400 p-2 shadow-lg flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <!-- Cyber Headset & Visor -->
+              <path d="M 22 48 A 28 28 0 0 1 78 48" fill="none" stroke="#34d399" stroke-width="6" stroke-linecap="round"/>
+              <rect x="14" y="42" width="10" height="20" rx="5" fill="#10b981"/>
+              <rect x="76" y="42" width="10" height="20" rx="5" fill="#10b981"/>
+              <!-- Face -->
+              <circle cx="50" cy="54" r="26" fill="#fde68a" stroke="#f59e0b" stroke-width="2.5"/>
+              <!-- Hair Fringe -->
+              <path d="M 24 50 Q 34 26 50 28 Q 66 26 76 50 Q 64 38 50 40 Q 36 38 24 50 Z" fill="#065f46"/>
+              <!-- Coding Visor -->
+              <rect x="30" y="46" width="40" height="13" rx="6" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+              <circle cx="40" cy="52.5" r="3" fill="#22d3ee"/>
+              <circle cx="60" cy="52.5" r="3" fill="#22d3ee"/>
+              <!-- Confident Smile -->
+              <path d="M 43 66 Q 50 72 57 66" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="mt-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-300">Aria</span>
+          <span class="text-[10px] text-slate-400 hidden sm:inline">Code Architect</span>
+        </div>
+
+        <!-- Byte -->
+        <div class="flex flex-col items-center animate-glitch">
+          <div class="w-16 h-16 sm:w-22 sm:h-22 rounded-2xl bg-purple-950/90 border-2 border-purple-400 p-2 shadow-lg flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <polygon points="24,28 16,8 38,20" fill="#c084fc"/>
+              <polygon points="76,28 84,8 62,20" fill="#c084fc"/>
+              <rect x="20" y="20" width="60" height="60" rx="18" fill="#7e22ce" stroke="#e879f9" stroke-width="3"/>
+              <rect x="14" y="55" width="10" height="6" fill="#22d3ee"/>
+              <rect x="78" y="34" width="10" height="6" fill="#fbbf24"/>
+              <circle cx="38" cy="45" r="7" fill="#fef08a"/>
+              <circle cx="39" cy="45" r="3" fill="#0f172a"/>
+              <circle cx="62" cy="45" r="7" fill="#fef08a"/>
+              <circle cx="61" cy="45" r="3" fill="#0f172a"/>
+              <line x1="30" y1="35" x2="45" y2="39" stroke="#f0abfc" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="70" y1="35" x2="55" y2="39" stroke="#f0abfc" stroke-width="3.5" stroke-linecap="round"/>
+              <polyline points="34,63 42,58 50,64 58,58 66,63" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="mt-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-purple-300">Byte</span>
+          <span class="text-[10px] text-slate-400 hidden sm:inline">Glitch Boss</span>
+        </div>
+      </div>
+
+      <span class="inline-block bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full mb-3">
+        🎂 SPECIAL BIRTHDAY EDITION MISSION
+      </span>
+
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-amber-300 mb-3">
+        The Birthday Code Quest: Save the Party!
+      </h2>
+
+      <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-6">
+        Alert! <strong class="text-purple-300">Byte</strong> the glitch-gremlin locked the <strong class="text-amber-300">Birthday Celebration Vault</strong> and scrambled its 5 Power Cores! Team up with <strong class="text-cyan-300">Sparky</strong> and <strong class="text-emerald-300">Aria</strong> to solve 5 real coding puzzles and unlock your secret <strong class="text-amber-300">IoT Maker Code Book</strong>!
+      </p>
+
+      <!-- Personalization Form -->
+      <div class="max-w-md mx-auto bg-slate-900/85 border border-indigo-500/40 rounded-2xl p-4 mb-6 text-left">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="player-name-input" class="block text-[11px] uppercase tracking-wider text-cyan-300 font-bold mb-1.5">
+              Birthday Hero's Name:
+            </label>
+            <input
+              id="player-name-input"
+              type="text"
+              maxlength="22"
+              placeholder="Code Hero"
+              class="w-full bg-slate-800 border-2 border-slate-600 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-white font-bold text-base outline-none transition"
+            />
+          </div>
+          <div>
+            <label for="player-rank-select" class="block text-[11px] uppercase tracking-wider text-amber-300 font-bold mb-1.5">
+              Coder Rank:
+            </label>
+            <select
+              id="player-rank-select"
+              class="w-full bg-slate-800 border-2 border-slate-600 focus:border-amber-400 rounded-xl px-2.5 py-2 text-white font-bold text-sm outline-none transition h-[44px]"
+            >
+              <option value="Junior Explorer">Junior (7–10)</option>
+              <option value="Cyber Cadet" selected>Cadet (11–13)</option>
+              <option value="Tech Legend">Pro (14+)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="startGame()" class="btn-arcade bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-lg sm:text-xl px-8 py-4 rounded-2xl inline-flex items-center gap-2.5 shadow-xl">
+        <span>🚀</span>
+        <span>START QUEST</span>
+      </button>
+    </section>
+
+    <!-- ==================== SCREEN 2: ACTIVE PUZZLE GAMEPLAY ==================== -->
+    <section id="screen-game" class="hidden flex-col gap-4">
+
+      <!-- Character Dialogue Box -->
+      <div class="bg-[#121733]/95 border border-indigo-500/40 rounded-2xl p-3.5 sm:p-4 shadow-lg flex items-start gap-3.5">
+        <div id="dialogue-avatar" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl shrink-0 flex items-center justify-center border-2"></div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="dialogue-speaker" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider">Sparky</span>
+            <span id="level-badge" class="text-xs font-code bg-slate-800 border border-slate-600 px-2.5 py-0.5 rounded-full text-cyan-300">Level 1/5</span>
+          </div>
+          <p id="dialogue-text" class="text-slate-200 text-sm sm:text-base leading-snug"></p>
+        </div>
+      </div>
+
+      <!-- Collapsible Hint Drawer -->
+      <div id="hint-box" class="hidden bg-amber-950/80 border-2 border-amber-400/70 rounded-2xl p-3.5 sm:p-4 text-amber-100 text-sm sm:text-base flex items-start gap-3">
+        <span class="text-xl">💡</span>
+        <div class="flex-1">
+          <strong class="text-amber-300 block text-xs uppercase tracking-wider mb-0.5">Aria's Coding Tip:</strong>
+          <p id="hint-text"></p>
+        </div>
+        <button onclick="toggleHint(false)" class="text-amber-300 hover:text-white font-bold px-2">✕</button>
+      </div>
+
+      <!-- Main Puzzle Card -->
+      <div id="puzzle-card" class="bg-[#121733]/95 border-2 border-indigo-500/40 rounded-3xl p-4 sm:p-6 shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3 mb-4">
+          <div>
+            <span id="puzzle-concept" class="text-xs font-code uppercase tracking-wider text-purple-300 bg-purple-950/80 border border-purple-500/40 px-2.5 py-1 rounded-lg">
+              Concept: Algorithmic Thinking
+            </span>
+            <h3 id="puzzle-title" class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">
+              Level 1: Neon Bridge Patterns
+            </h3>
+          </div>
+          <div id="puzzle-substatus" class="text-xs sm:text-sm font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-3 py-1.5 rounded-xl">
+            Round 1 of 3
+          </div>
+        </div>
+
+        <!-- Level Interactive Stage -->
+        <div id="puzzle-stage" class="min-h-[260px] flex flex-col items-center justify-center"></div>
+
+        <!-- Instant Feedback Banner -->
+        <div id="puzzle-feedback" class="hidden mt-4 rounded-xl p-3 text-center font-bold text-sm sm:text-base"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: VICTORY & UNLOCKED REWARDS ==================== -->
+    <section id="screen-victory" class="hidden bg-[#121733]/95 border-2 border-amber-400/70 rounded-3xl p-5 sm:p-8 shadow-2xl text-center">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-200 text-slate-950 text-4xl shadow-lg mb-3 animate-bounce">
+        🏆
+      </div>
+
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 mb-2">
+        PARTY VAULT UNLOCKED!
+      </h2>
+      <p class="text-slate-300 text-sm sm:text-base max-w-lg mx-auto mb-6">
+        Byte's glitches are defeated! All 5 Power Cores are shining bright, and your secret <strong class="text-amber-300">Wokwi &amp; VS Code Maker Code Book</strong> is now unlocked!
+      </p>
+
+      <!-- Printable Birthday Certificate -->
+      <div id="printable-certificate" class="max-w-xl mx-auto bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400/80 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden mb-6">
+        <div class="flex items-center justify-between text-[11px] font-code uppercase tracking-widest text-amber-400 mb-1">
+          <span>Official Achievement Badge</span>
+          <span id="cert-rank-badge">Cadet Division</span>
+        </div>
+        <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-1">MASTER CODE HERO</h3>
+        <p class="text-xs text-slate-400 mb-3">Awarded on this special birthday to</p>
+
+        <div id="cert-player-name" class="text-2xl sm:text-3xl font-extrabold text-cyan-300 bg-slate-950/80 border border-cyan-500/40 rounded-xl py-2.5 px-4 mb-4">
+          Code Hero
+        </div>
+
+        <p class="text-sm text-slate-200 leading-relaxed mb-4">
+          🎂 <strong>Happy Birthday!</strong> You conquered <span class="text-emerald-300 font-bold">Algorithms</span>, <span class="text-cyan-300 font-bold">Robot Sequencing</span>, <span class="text-amber-300 font-bold">Binary Code</span>, <span class="text-purple-300 font-bold">Logic Gates</span>, and <span class="text-rose-300 font-bold">Loop Debugging</span>!
+        </p>
+
+        <div class="grid grid-cols-3 gap-2 text-center border-t border-slate-700/80 pt-3 text-xs">
+          <div>
+            <span class="block text-slate-400">Cores Restored</span>
+            <strong class="text-emerald-400 text-sm">5 / 5 (100%)</strong>
+          </div>
+          <div>
+            <span class="block text-slate-400">Quest Time</span>
+            <strong id="cert-time-stat" class="text-amber-300 text-sm">01:30</strong>
+          </div>
+          <div>
+            <span class="block text-slate-400">Signed By</span>
+            <strong class="text-cyan-300 text-sm">Sparky &amp; Aria</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unlocked Reward Buttons -->
+      <div class="bg-slate-900/80 border border-amber-400/40 rounded-2xl p-4 max-w-2xl mx-auto mb-5">
+        <div class="text-xs font-code uppercase tracking-wider text-amber-300 font-bold mb-3">
+          🔓 Secret Birthday Loot Unlocked
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="openCodeBookModal()" class="btn-arcade bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold px-5 py-3 rounded-2xl inline-flex items-center gap-2 text-sm sm:text-base shadow-lg">
+            <span>📘</span>
+            <span>Open Wokwi + VS Code Code Book</span>
+          </button>
+          <button onclick="downloadCodeBook()" class="btn-arcade bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold px-5 py-3 rounded-2xl inline-flex items-center gap-2 text-sm sm:text-base shadow-lg">
+            <span>📥</span>
+            <span>Download Code Book (.html)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Secondary Actions -->
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button onclick="openSecretGameCodeModal()" class="btn-arcade bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-2 text-xs sm:text-sm">
+          <span>💻</span>
+          <span>Peek Inside Game Code</span>
+        </button>
+        <button onclick="window.print()" class="btn-arcade bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-2 text-xs sm:text-sm">
+          <span>🖨️</span>
+          <span>Print Certificate</span>
+        </button>
+        <button onclick="resetGame()" class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-2 text-xs sm:text-sm">
+          <span>🔄</span>
+          <span>Play Again</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full max-w-4xl text-center text-xs text-slate-500 mt-5 pb-2">
+    Built with ❤️ &amp; Code for an Epic Birthday Adventure • Ready for GitHub Pages
+  </footer>
+
+  <!-- ==================== MODAL 1: WOKWI + VS CODE MAKER CODE BOOK ==================== -->
+  <div id="codebook-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#121733] border-2 border-amber-400 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700 bg-slate-900/90">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📘</span>
+          <div>
+            <h3 class="font-extrabold text-amber-300 text-base sm:text-lg leading-tight">Wokwi &amp; VS Code IoT Maker Code Book</h3>
+            <p class="text-xs text-slate-400">Build &amp; simulate real ESP32 &amp; Arduino gadgets on your PC for free!</p>
+          </div>
+        </div>
+        <button onclick="closeCodeBookModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold w-9 h-9 rounded-full flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Modal Scrollable Content -->
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-6 text-sm text-slate-200">
+
+        <!-- Hero Illustration Card (100% Inline SVG so it never breaks on GitHub Pages) -->
+        <div class="bg-slate-950/90 border border-cyan-500/40 rounded-2xl p-4 flex flex-col md:flex-row items-center gap-4">
+          <div class="w-full md:w-1/2 rounded-xl overflow-hidden border border-slate-700 bg-slate-900 p-2">
+            <!-- Custom SVG Illustration: Sparky's IoT Lab -->
+            <svg viewBox="0 0 360 200" class="w-full h-auto">
+              <defs>
+                <linearGradient id="labBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0f172a"/>
+                  <stop offset="100%" stop-color="#1e1b4b"/>
+                </linearGradient>
+              </defs>
+              <rect width="360" height="200" rx="12" fill="url(#labBg)"/>
+              <!-- Desk Surface -->
+              <rect x="0" y="148" width="360" height="52" fill="#1e293b"/>
+              <line x1="0" y1="148" x2="360" y2="148" stroke="#38bdf8" stroke-width="2"/>
+              <!-- Monitor Showing VS Code -->
+              <rect x="215" y="34" width="120" height="82" rx="8" fill="#090d16" stroke="#475569" stroke-width="3"/>
+              <rect x="268" y="116" width="14" height="22" fill="#475569"/>
+              <rect x="250" y="136" width="50" height="6" rx="3" fill="#64748b"/>
+              <!-- Code lines on screen -->
+              <rect x="225" y="45" width="42" height="5" rx="2" fill="#22d3ee"/>
+              <rect x="232" y="56" width="68" height="5" rx="2" fill="#a855f7"/>
+              <rect x="232" y="67" width="54" height="5" rx="2" fill="#fbbf24"/>
+              <rect x="225" y="78" width="76" height="5" rx="2" fill="#10b981"/>
+              <circle cx="312" cy="95" r="10" fill="#10b981" opacity="0.3"/>
+              <circle cx="312" cy="95" r="5" fill="#10b981"/>
+              <!-- Virtual Breadboard -->
+              <rect x="35" y="118" width="155" height="38" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+              <!-- ESP32 Chip on Breadboard -->
+              <rect x="48" y="106" width="52" height="34" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+              <rect x="54" y="111" width="20" height="20" rx="2" fill="#94a3b8"/>
+              <text x="64" y="124" font-size="6" fill="#0f172a" font-weight="bold" text-anchor="middle">ESP32</text>
+              <!-- Glowing LEDs on Breadboard -->
+              <circle cx="122" cy="108" r="7" fill="#ef4444"/>
+              <circle cx="122" cy="108" r="13" fill="#ef4444" opacity="0.3"/>
+              <circle cx="144" cy="108" r="7" fill="#22d3ee"/>
+              <circle cx="144" cy="108" r="13" fill="#22d3ee" opacity="0.3"/>
+              <circle cx="166" cy="108" r="7" fill="#fbbf24"/>
+              <circle cx="166" cy="108" r="13" fill="#fbbf24" opacity="0.3"/>
+              <!-- Jumper Wires -->
+              <path d="M 88 112 Q 105 88 122 114" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+              <path d="M 94 116 Q 120 82 144 114" fill="none" stroke="#22d3ee" stroke-width="2.5"/>
+              <path d="M 98 120 Q 132 78 166 114" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+              <!-- Sparky Waving -->
+              <circle cx="155" cy="48" r="24" fill="#0284c7" stroke="#7dd3fc" stroke-width="2.5"/>
+              <line x1="155" y1="14" x2="155" y2="24" stroke="#fbbf24" stroke-width="3"/>
+              <circle cx="155" cy="12" r="4" fill="#fbbf24"/>
+              <rect x="141" y="38" width="28" height="18" rx="5" fill="#0f172a"/>
+              <circle cx="149" cy="47" r="3" fill="#22d3ee"/>
+              <circle cx="161" cy="47" r="3" fill="#22d3ee"/>
+              <text x="18" y="28" font-size="11" fill="#38bdf8" font-weight="bold">SPARKY'S VIRTUAL IOT LAB</text>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <span class="text-xs font-code uppercase tracking-wider text-emerald-300 font-bold">Welcome to IoT!</span>
+            <h4 class="text-lg font-extrabold text-white mt-0.5 mb-1.5">What is Wokwi in VS Code?</h4>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <strong>Wokwi</strong> is a free electronics simulator right inside <strong>VS Code</strong>! You can wire up virtual <strong>ESP32</strong> boards, glowing LEDs, buttons, buzzers, and Wi-Fi sensors—and run real C++/Arduino code with zero physical wires or risk of burning parts!
+            </p>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Setup -->
+        <div>
+          <h4 class="font-extrabold text-cyan-300 text-base mb-2.5 flex items-center gap-2">
+            <span>⚡</span><span>Step-by-Step: Run Wokwi Inside VS Code</span>
+          </h4>
+          <ol class="list-decimal list-inside space-y-2 text-slate-200 text-xs sm:text-sm bg-slate-950/80 p-4 rounded-2xl border border-slate-800">
+            <li><strong>Install Extensions:</strong> Open <strong>VS Code</strong> → Extensions (<code class="text-amber-300">Ctrl+Shift+X</code>) → install <strong>PlatformIO IDE</strong> (or Arduino) and <strong>Wokwi Simulator</strong>.</li>
+            <li><strong>Activate Free License:</strong> Press <code class="text-amber-300">F1</code>, type <strong>Wokwi: Request a New License</strong>, and sign in on the browser tab that opens.</li>
+            <li><strong>Add 3 Project Files:</strong> Create <code class="text-cyan-300">main.cpp</code> (your code), <code class="text-cyan-300">diagram.json</code> (the virtual wires), and <code class="text-cyan-300">wokwi.toml</code> (simulator config).</li>
+            <li><strong>Start Simulation &amp; Check:</strong> Build your code, press <code class="text-amber-300">F1</code> → <strong>Wokwi: Start Simulator</strong>, watch the LED blink, click buttons with your mouse, and check messages in the bottom <strong>Serial Monitor</strong>!</li>
+          </ol>
+        </div>
+
+        <!-- Visual ESP32 Wiring Diagram SVG -->
+        <div>
+          <h4 class="font-extrabold text-emerald-300 text-base mb-2 flex items-center gap-2">
+            <span>🔌</span><span>Wiring Map: ESP32 + Blue LED + Push Button</span>
+          </h4>
+          <div class="bg-slate-950 border border-slate-700 rounded-2xl p-3">
+            <svg viewBox="0 0 560 215" class="w-full h-auto">
+              <rect width="560" height="215" rx="10" fill="#0b1120"/>
+              <!-- Breadboard Base -->
+              <rect x="30" y="30" width="500" height="155" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+              <!-- Power Rails -->
+              <line x1="45" y1="45" x2="515" y2="45" stroke="#ef4444" stroke-width="2"/>
+              <line x1="45" y1="53" x2="515" y2="53" stroke="#2563eb" stroke-width="2"/>
+              <line x1="45" y1="162" x2="515" y2="162" stroke="#ef4444" stroke-width="2"/>
+              <line x1="45" y1="170" x2="515" y2="170" stroke="#2563eb" stroke-width="2"/>
+              <text x="50" y="182" font-size="9" fill="#1e293b" font-weight="bold">GND RAIL (-)</text>
+
+              <!-- ESP32 Module -->
+              <rect x="65" y="68" width="145" height="80" rx="6" fill="#1e293b" stroke="#0284c7" stroke-width="2.5"/>
+              <rect x="75" y="82" width="46" height="52" rx="3" fill="#94a3b8"/>
+              <text x="98" y="111" font-size="9" fill="#0f172a" font-weight="bold" text-anchor="middle">ESP32</text>
+              <!-- Pin Labels -->
+              <rect x="176" y="76" width="30" height="14" rx="2" fill="#0284c7"/>
+              <text x="191" y="86" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle">GPIO 21</text>
+              <rect x="176" y="101" width="30" height="14" rx="2" fill="#10b981"/>
+              <text x="191" y="111" font-size="8" fill="#0f172a" font-weight="bold" text-anchor="middle">GPIO 4</text>
+              <rect x="176" y="126" width="30" height="14" rx="2" fill="#475569"/>
+              <text x="191" y="136" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle">GND</text>
+
+              <!-- Wires -->
+              <!-- GPIO 21 to LED -->
+              <path d="M 206 83 L 295 83" fill="none" stroke="#eab308" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- GPIO 4 to Button -->
+              <path d="M 206 108 L 260 108 L 260 132 L 385 132" fill="none" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- ESP32 GND to Blue Rail -->
+              <path d="M 206 133 L 230 133 L 230 170" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+
+              <!-- Blue LED -->
+              <circle cx="310" cy="83" r="14" fill="#38bdf8"/>
+              <circle cx="310" cy="83" r="22" fill="#38bdf8" opacity="0.28"/>
+              <text x="310" y="61" font-size="9" fill="#0369a1" font-weight="bold" text-anchor="middle">Blue LED</text>
+
+              <!-- 220 Ohm Resistor to GND -->
+              <line x1="324" y1="83" x2="345" y2="83" stroke="#64748b" stroke-width="2.5"/>
+              <rect x="345" y="77" width="34" height="12" rx="3" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
+              <line x1="353" y1="77" x2="353" y2="89" stroke="#dc2626" stroke-width="2.5"/>
+              <line x1="361" y1="77" x2="361" y2="89" stroke="#dc2626" stroke-width="2.5"/>
+              <line x1="369" y1="77" x2="369" y2="89" stroke="#78350f" stroke-width="2.5"/>
+              <path d="M 379 83 L 405 83 L 405 53" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+              <text x="362" y="68" font-size="8.5" fill="#78350f" font-weight="bold" text-anchor="middle">220Ω Resistor</text>
+
+              <!-- Tactile Push Button -->
+              <rect x="385" y="114" width="36" height="36" rx="5" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+              <circle cx="403" cy="132" r="10" fill="#ef4444"/>
+              <path d="M 421 132 L 455 132 L 455 170" fill="none" stroke="#0f172a" stroke-width="3"/>
+              <text x="403" y="107" font-size="9" fill="#1e293b" font-weight="bold" text-anchor="middle">Push Button</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sample Project 1 -->
+        <div class="bg-slate-950/90 border border-slate-700 rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="text-xs font-code text-amber-300 uppercase">Project 1 • Beginner</span>
+              <h4 class="font-extrabold text-white text-base">💡 Blinking Birthday Beacon (ESP32 + LED)</h4>
+            </div>
+            <button onclick="copySnippet('proj1-code', this)" class="btn-arcade bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-lg">
+              📋 Copy Code
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 mb-2">Flashes the Blue LED on <strong>GPIO 21</strong> every half-second and prints a message in the Serial Monitor.</p>
+          <pre id="proj1-code" class="bg-slate-900 border border-slate-800 rounded-xl p-3 font-code text-xs text-cyan-300 overflow-x-auto leading-relaxed"><code>#include &lt;Arduino.h&gt;
+
+const int LED_PIN = 21;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("Happy Birthday, Code Hero! Beacon Active!");
+}
+
+void loop() {
+  digitalWrite(LED_PIN, HIGH); // Turn LED ON
+  delay(500);                  // Wait 0.5 seconds
+  digitalWrite(LED_PIN, LOW);  // Turn LED OFF
+  delay(500);
+}</code></pre>
+        </div>
+
+        <!-- Sample Project 2 -->
+        <div class="bg-slate-950/90 border border-slate-700 rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="text-xs font-code text-purple-300 uppercase">Project 2 • Interactive</span>
+              <h4 class="font-extrabold text-white text-base">🎵 Party Button, LED &amp; Buzzer (GPIO 4, 21, 18)</h4>
+            </div>
+            <button onclick="copySnippet('proj2-code', this)" class="btn-arcade bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-lg">
+              📋 Copy Code
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 mb-2">Click the virtual push-button on <strong>GPIO 4</strong> to light the LED and play a birthday melody on a buzzer (<strong>GPIO 18</strong>)!</p>
+          <pre id="proj2-code" class="bg-slate-900 border border-slate-800 rounded-xl p-3 font-code text-xs text-emerald-300 overflow-x-auto leading-relaxed"><code>#include &lt;Arduino.h&gt;
+
+const int BTN_PIN = 4;
+const int LED_PIN = 21;
+const int BUZZER_PIN = 18;
+
+void setup() {
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  Serial.begin(115200);
+}
+
+void loop() {
+  if (digitalRead(BTN_PIN) == LOW) { // Button pressed!
+    digitalWrite(LED_PIN, HIGH);
+    tone(BUZZER_PIN, 523, 180); // Play C5 note
+    delay(200);
+    tone(BUZZER_PIN, 659, 250); // Play E5 note
+    Serial.println("Party Button Pressed!");
+    delay(250);
+  } else {
+    digitalWrite(LED_PIN, LOW);
+  }
+}</code></pre>
+        </div>
+
+        <!-- Cool IoT Gadgets Grid -->
+        <div>
+          <h4 class="font-extrabold text-amber-300 text-base mb-2.5">🚀 Cool IoT Gadgets You Can Simulate Next</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="bg-slate-950/90 border border-indigo-500/40 rounded-xl p-3">
+              <div class="text-lg mb-1">📡</div>
+              <strong class="text-cyan-300 block mb-1">Ultrasonic Spy Radar</strong>
+              <p class="text-slate-400">Use an ESP32 + <code>HC-SR04</code> distance sensor to detect when someone walks near your door!</p>
+            </div>
+            <div class="bg-slate-950/90 border border-indigo-500/40 rounded-xl p-3">
+              <div class="text-lg mb-1">🌦️</div>
+              <strong class="text-emerald-300 block mb-1">Smart Weather Station</strong>
+              <p class="text-slate-400">Read room temperature with a <code>DHT22</code> sensor and draw live icons on an OLED screen.</p>
+            </div>
+            <div class="bg-slate-950/90 border border-indigo-500/40 rounded-xl p-3">
+              <div class="text-lg mb-1">📱</div>
+              <strong class="text-purple-300 block mb-1">Wi-Fi Light Controller</strong>
+              <p class="text-slate-400">Use ESP32 virtual Wi-Fi to control an RGB NeoPixel ring from a mini web page!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Curated Reference Video Guides -->
+        <div>
+          <h4 class="font-extrabold text-rose-300 text-base mb-2.5">🎬 Reference Video Guides (Watch &amp; Build)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <a href="https://www.youtube.com/results?search_query=Wokwi+Simulator+in+VS+Code+ESP32+Arduino+tutorial" target="_blank" rel="noopener noreferrer" class="bg-slate-950 hover:bg-slate-900 border border-rose-500/40 rounded-xl p-3.5 flex items-start gap-3 transition">
+              <span class="text-2xl">▶️</span>
+              <div>
+                <strong class="text-white block mb-0.5">1. Wokwi in VS Code Full Setup Guide</strong>
+                <span class="text-slate-400">Learn how to install the extension, configure <code>wokwi.toml</code>, and run your first simulation.</span>
+              </div>
+            </a>
+            <a href="https://www.youtube.com/results?search_query=ESP32+Wokwi+beginner+projects+LED+button+sensor" target="_blank" rel="noopener noreferrer" class="bg-slate-950 hover:bg-slate-900 border border-cyan-500/40 rounded-xl p-3.5 flex items-start gap-3 transition">
+              <span class="text-2xl">▶️</span>
+              <div>
+                <strong class="text-white block mb-0.5">2. Fun ESP32 Virtual IoT Projects</strong>
+                <span class="text-slate-400">Step-by-step tutorials for buttons, buzzers, ultrasonic sensors, and OLED displays in Wokwi.</span>
+              </div>
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-900/90 flex flex-wrap justify-between items-center gap-2">
+        <button onclick="downloadCodeBook()" class="btn-arcade bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5">
+          <span>📥</span>
+          <span>Download Printable Guide (.html)</span>
+        </button>
+        <button onclick="closeCodeBookModal()" class="btn-arcade bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold px-5 py-2 rounded-xl text-xs sm:text-sm">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: PEEK INSIDE THE GAME CODE ==================== -->
+  <div id="secret-code-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#121733] border-2 border-purple-400 rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700 bg-slate-900/90">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">💻</span>
+          <h3 class="font-extrabold text-purple-300 text-base sm:text-lg">How This Game Works Under the Hood!</h3>
+        </div>
+        <button onclick="closeSecretGameCodeModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold w-8 h-8 rounded-full">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300">
+        <p>Every web game is built from three core languages working together:</p>
+        <ul class="space-y-2 bg-slate-950/80 p-4 rounded-2xl border border-slate-800">
+          <li><strong class="text-amber-300">1. HTML (Structure):</strong> Creates the buttons, game cards, and custom SVG robots you see on screen.</li>
+          <li><strong class="text-cyan-300">2. CSS (Style &amp; Glow):</strong> Adds the neon colors, dark cyber grid, and floating animations.</li>
+          <li><strong class="text-emerald-300">3. JavaScript (Brain):</strong> Checks your puzzle answers, moves Sparky across the grid, and generates retro sound waves!</li>
+        </ul>
+        <div>
+          <div class="text-xs font-code text-purple-300 mb-1.5">// Real JavaScript from Level 4 (Logic Gates):</div>
+          <pre class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 font-code text-xs text-cyan-300 overflow-x-auto"><code>function checkQuantumCircuit(switchA, switchB, switchC) {
+  const topGate = switchA &amp;&amp; switchB; // AND gate: both must be true
+  const bottomGate = !switchC;        // NOT gate: flips true/false
+  return topGate &amp;&amp; bottomGate;       // Master core lights up!
+}</code></pre>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-700 bg-slate-900/90 text-right">
+        <button onclick="closeSecretGameCodeModal()" class="btn-arcade bg-purple-500 hover:bg-purple-400 text-white font-bold px-5 py-2 rounded-xl text-xs sm:text-sm">
+          Awesome!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT GAME ENGINE ==================== -->
+  <script>
+    // -------------------- RETRO WEB AUDIO SYNTHESIZER --------------------
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.14, delay = 0, vol = 0.14) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {
+        // Ignore audio restrictions if any
+      }
+    }
+
+    const sfx = {
+      click: () => playTone(540, 'triangle', 0.08, 0, 0.12),
+      step: () => playTone(440, 'sine', 0.09, 0, 0.1),
+      good: () => {
+        playTone(523.25, 'triangle', 0.12, 0, 0.15);
+        playTone(659.25, 'triangle', 0.12, 0.09, 0.15);
+        playTone(783.99, 'triangle', 0.22, 0.18, 0.16);
+      },
+      bad: () => {
+        playTone(220, 'sawtooth', 0.16, 0, 0.13);
+        playTone(175, 'sawtooth', 0.24, 0.12, 0.13);
+      },
+      victory: () => {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        notes.forEach((n, idx) => playTone(n, 'triangle', 0.18, idx * 0.12, 0.18));
+      }
+    };
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) sfx.click();
+    }
+
+    // -------------------- CHARACTER AVATAR DEFINITIONS --------------------
+    const AVATARS = {
+      sparky: {
+        name: 'Sparky (Helper Bot)',
+        color: 'text-cyan-300',
+        border: 'border-cyan-400 bg-cyan-950/90',
+        svg: `<svg viewBox="0 0 100 100" class="w-10 h-10">
+          <line x1="50" y1="8" x2="50" y2="22" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="50" cy="7" r="6" fill="#fbbf24"/>
+          <rect x="20" y="22" width="60" height="58" rx="16" fill="#0284c7" stroke="#7dd3fc" stroke-width="4"/>
+          <rect x="28" y="33" width="44" height="32" rx="9" fill="#0f172a"/>
+          <path d="M 35 47 Q 40 40 45 47" stroke="#22d3ee" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M 55 47 Q 60 40 65 47" stroke="#22d3ee" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M 42 56 Q 50 62 58 56" stroke="#fbbf24" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      aria: {
+        name: 'Aria (Code Architect)',
+        color: 'text-emerald-300',
+        border: 'border-emerald-400 bg-emerald-950/90',
+        svg: `<svg viewBox="0 0 100 100" class="w-10 h-10">
+          <path d="M 22 48 A 28 28 0 0 1 78 48" fill="none" stroke="#34d399" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="50" cy="54" r="26" fill="#fde68a" stroke="#f59e0b" stroke-width="2.5"/>
+          <path d="M 24 50 Q 34 26 50 28 Q 66 26 76 50 Q 64 38 50 40 Q 36 38 24 50 Z" fill="#065f46"/>
+          <rect x="30" y="46" width="40" height="13" rx="6" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+          <circle cx="40" cy="52.5" r="3" fill="#22d3ee"/>
+          <circle cx="60" cy="52.5" r="3" fill="#22d3ee"/>
+          <path d="M 43 66 Q 50 72 57 66" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      byte: {
+        name: 'Byte (Glitch Boss)',
+        color: 'text-purple-300',
+        border: 'border-purple-400 bg-purple-950/90',
+        svg: `<svg viewBox="0 0 100 100" class="w-10 h-10">
+          <polygon points="24,28 16,8 38,20" fill="#c084fc"/>
+          <polygon points="76,28 84,8 62,20" fill="#c084fc"/>
+          <rect x="20" y="20" width="60" height="60" rx="18" fill="#7e22ce" stroke="#e879f9" stroke-width="4"/>
+          <circle cx="38" cy="46" r="7" fill="#fef08a"/>
+          <circle cx="39" cy="46" r="3" fill="#0f172a"/>
+          <circle cx="62" cy="46" r="7" fill="#fef08a"/>
+          <circle cx="61" cy="46" r="3" fill="#0f172a"/>
+          <polyline points="34,64 42,59 50,65 58,59 66,64" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+        </svg>`
+      }
+    };
+
+    // -------------------- GLOBAL GAME STATE & TIMER --------------------
+    const state = {
+      playerName: 'Code Hero',
+      playerRank: 'Cyber Cadet',
+      currentLevel: 1,
+      totalLevels: 5,
+      coresUnlocked: [false, false, false, false, false],
+      startTime: 0,
+      elapsedSeconds: 0,
+      timerInterval: null
+    };
+
+    const LEVEL_META = [
+      {
+        title: 'Level 1: Neon Bridge Patterns',
+        concept: 'Concept: Algorithmic Patterns',
+        hint: 'Say the repeating symbols out loud from left to right (e.g., "Diamond, Bolt, Diamond, Bolt...") to predict what belongs in the "?" slot!'
+      },
+      {
+        title: "Level 2: Sparky's Laser Grid",
+        concept: 'Concept: Command Sequencing',
+        hint: 'Count the safe empty squares from Sparky (bottom-left) to the Battery (top-right). Add UP, DOWN, LEFT, or RIGHT blocks, then press RUN PROGRAM!'
+      },
+      {
+        title: 'Level 3: Binary Firewall Decoder',
+        concept: 'Concept: Binary Numbers (8-4-2-1)',
+        hint: 'Computers use 1 (ON) and 0 (OFF). Toggle the switches whose top numbers add up to the Target Code (for example: 8 + 2 + 1 = 11).'
+      },
+      {
+        title: 'Level 4: Quantum Logic Gates',
+        concept: 'Concept: Boolean Logic (AND / OR / NOT)',
+        hint: 'AND needs BOTH inputs ON. OR needs AT LEAST ONE input ON. NOT flips ON to OFF. Make sure both the top AND gate and bottom OR gate glow green!'
+      },
+      {
+        title: 'Level 5: Loop Debugger & Boss Override',
+        concept: 'Concept: Loops & Memory Sequences',
+        hint: 'First, pick the loop count that multiplies by 4 to make 20 Sparks (5 × 4 = 20). Next, watch Byte’s 5 crystals flash and tap them in the exact same order!'
+      }
+    ];
+
+    function formatTime(secs) {
+      const m = String(Math.floor(secs / 60)).padStart(2, '0');
+      const s = String(secs % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.startTime = Date.now();
+      state.elapsedSeconds = 0;
+      const timerEl = document.getElementById('hud-timer');
+      timerEl.textContent = '00:00';
+      timerEl.classList.remove('hidden');
+      state.timerInterval = setInterval(() => {
+        state.elapsedSeconds = Math.floor((Date.now() - state.startTime) / 1000);
+        timerEl.textContent = formatTime(state.elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    // -------------------- CORE NAVIGATION & HUD --------------------
+    function startGame() {
+      sfx.click();
+      const nameVal = document.getElementById('player-name-input').value.trim();
+      const rankVal = document.getElementById('player-rank-select').value;
+      state.playerName = nameVal || 'Code Hero';
+      state.playerRank = rankVal;
+
+      document.getElementById('hud-player-label').textContent = `Hero: ${state.playerName}`;
+
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-victory').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('screen-game').classList.add('flex');
+
+      document.getElementById('hud-progress').classList.remove('hidden');
+      document.getElementById('hud-progress').classList.add('flex');
+
+      const hintBtn = document.getElementById('btn-hint');
+      hintBtn.classList.remove('hidden');
+      hintBtn.classList.add('inline-flex');
+
+      state.currentLevel = 1;
+      state.coresUnlocked = [false, false, false, false, false];
+      renderCoreDots();
+      startTimer();
+      loadLevel(1);
+    }
+
+    function resetGame() {
+      sfx.click();
+      stopConfetti();
+      stopTimer();
+      document.getElementById('screen-victory').classList.add('hidden');
+      document.getElementById('screen-start').classList.remove('hidden');
+      document.getElementById('hud-progress').classList.add('hidden');
+      document.getElementById('hud-progress').classList.remove('flex');
+      document.getElementById('hud-timer').classList.add('hidden');
+      const hintBtn = document.getElementById('btn-hint');
+      hintBtn.classList.add('hidden');
+      hintBtn.classList.remove('inline-flex');
+    }
+
+    function renderCoreDots() {
+      const container = document.getElementById('core-dots');
+      container.innerHTML = '';
+      for (let i = 0; i < state.totalLevels; i++) {
+        const unlocked = state.coresUnlocked[i];
+        const active = (i + 1) === state.currentLevel && !unlocked;
+        const dot = document.createElement('div');
+        dot.className = `w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+          unlocked
+            ? 'bg-emerald-400 text-slate-950 shadow-[0_0_12px_#34d399]'
+            : active
+            ? 'bg-cyan-400/30 border-2 border-cyan-300 text-cyan-200 scale-110'
+            : 'bg-slate-800 border border-slate-600 text-slate-500'
+        }`;
+        dot.textContent = unlocked ? '⚡' : (i + 1);
+        container.appendChild(dot);
+      }
+    }
+
+    function setDialogue(speakerKey, text) {
+      const sp = AVATARS[speakerKey];
+      const avatarBox = document.getElementById('dialogue-avatar');
+      avatarBox.className = `w-12 h-12 sm:w-14 sm:h-14 rounded-xl shrink-0 flex items-center justify-center border-2 ${sp.border}`;
+      avatarBox.innerHTML = sp.svg;
+
+      const speakerEl = document.getElementById('dialogue-speaker');
+      speakerEl.className = `text-xs sm:text-sm font-extrabold uppercase tracking-wider ${sp.color}`;
+      speakerEl.textContent = sp.name;
+
+      document.getElementById('dialogue-text').innerHTML = text;
+    }
+
+    function toggleHint(forceState) {
+      sfx.click();
+      const box = document.getElementById('hint-box');
+      const shouldShow = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+      if (shouldShow) {
+        document.getElementById('hint-text').textContent = LEVEL_META[state.currentLevel - 1].hint;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function showFeedback(type, message) {
+      const fb = document.getElementById('puzzle-feedback');
+      fb.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-400', 'text-emerald-200', 'bg-rose-950/90', 'border-rose-400', 'text-rose-200', 'animate-shake');
+      if (type === 'success') {
+        fb.classList.add('bg-emerald-950/90', 'border', 'border-emerald-400', 'text-emerald-200');
+      } else {
+        fb.classList.add('bg-rose-950/90', 'border', 'border-rose-400', 'text-rose-200', 'animate-shake');
+      }
+      fb.innerHTML = message;
+    }
+
+    function hideFeedback() {
+      document.getElementById('puzzle-feedback').classList.add('hidden');
+    }
+
+    function loadLevel(levelNum) {
+      state.currentLevel = levelNum;
+      renderCoreDots();
+      toggleHint(false);
+      hideFeedback();
+
+      const meta = LEVEL_META[levelNum - 1];
+      document.getElementById('level-badge').textContent = `Level ${levelNum} / ${state.totalLevels}`;
+      document.getElementById('puzzle-concept').textContent = meta.concept;
+      document.getElementById('puzzle-title').textContent = meta.title;
+
+      if (levelNum === 1) initLevel1();
+      else if (levelNum === 2) initLevel2();
+      else if (levelNum === 3) initLevel3();
+      else if (levelNum === 4) initLevel4();
+      else if (levelNum === 5) initLevel5();
+    }
+
+    function completeLevel() {
+      sfx.good();
+      state.coresUnlocked[state.currentLevel - 1] = true;
+      renderCoreDots();
+
+      if (state.currentLevel < state.totalLevels) {
+        const next = state.currentLevel + 1;
+        showFeedback('success', `⚡ POWER CORE ${state.currentLevel} RESTORED! Loading Level ${next}...`);
+        setTimeout(() => loadLevel(next), 1500);
+      } else {
+        showFeedback('success', `🎉 ALL 5 POWER CORES RESTORED! Unlocking the Birthday Vault...`);
+        setTimeout(showVictory, 1500);
+      }
+    }
+
+    // ==================== LEVEL 1: NEON BRIDGE PATTERNS ====================
+    let l1Round = 0;
+    const L1_ROUNDS = [
+      {
+        seq: ['💎', '⚡', '💎', '⚡', '💎', '?'],
+        answer: '⚡',
+        options: ['💎', '⚡', '🔥', '🌟'],
+        story: (name) => `Welcome, <strong>${name}</strong>! Byte broke the Neon Bridge! Complete the 3 repeating code patterns to rebuild it.`
+      },
+      {
+        seq: ['🚀', '🚀', '🛸', '🚀', '🚀', '?'],
+        answer: '🛸',
+        options: ['🚀', '🛸', '🪐', '⚡'],
+        story: () => `Awesome! Byte scrambled the second bridge lock with a double-beat rhythm. Which icon comes next?`
+      },
+      {
+        seq: ['2', '4', '6', '8', '10', '?'],
+        answer: '12',
+        options: ['11', '12', '14', '20'],
+        story: () => `Final bridge lock! Crack this number sequence algorithm (+2 each step) to power up Core #1!`
+      }
+    ];
+
+    function initLevel1() {
+      l1Round = 0;
+      renderLevel1Round();
+    }
+
+    function renderLevel1Round() {
+      const r = L1_ROUNDS[l1Round];
+      document.getElementById('puzzle-substatus').textContent = `Bridge Lock ${l1Round + 1} of 3`;
+      setDialogue('sparky', r.story(state.playerName));
+
+      const stage = document.getElementById('puzzle-stage');
+      stage.innerHTML = `
+        <p class="text-slate-300 text-sm sm:text-base mb-5 text-center">Tap the tile that completes the algorithmic sequence:</p>
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-7">
+          ${r.seq.map(item => `
+            <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl font-extrabold shadow-md ${
+              item === '?'
+                ? 'bg-cyan-500/20 border-2 border-dashed border-cyan-300 text-cyan-300 animate-pulse'
+                : 'bg-slate-800/95 border-2 border-indigo-400/50 text-white'
+            }">
+              ${item}
+            </div>
+          `).join('')}
+        </div>
+        <div class="grid grid-cols-4 gap-3 w-full max-w-md">
+          ${r.options.map(opt => `
+            <button onclick="checkLevel1('${opt}')" class="btn-arcade bg-slate-800 hover:bg-indigo-700 border-2 border-indigo-400/60 rounded-2xl py-3.5 text-2xl sm:text-3xl font-extrabold text-white">
+              ${opt}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function checkLevel1(choice) {
+      const r = L1_ROUNDS[l1Round];
+      if (choice === r.answer) {
+        hideFeedback();
+        l1Round++;
+        if (l1Round < L1_ROUNDS.length) {
+          sfx.good();
+          renderLevel1Round();
+        } else {
+          completeLevel();
+        }
+      } else {
+        sfx.bad();
+        showFeedback('error', `Not quite! Look closely at the pattern before the "?" tile and try again.`);
+      }
+    }
+
+    // ==================== LEVEL 2: SPARKY'S LASER GRID ====================
+    // 5x5 Grid: Start (4,0) -> Goal (0,4). Valid path example: RIGHT x2, UP x2, RIGHT x2, UP x2 (8 moves)
+    const GRID_SIZE = 5;
+    const L2_START = { r: 4, c: 0 };
+    const L2_GOAL = { r: 0, c: 4 };
+    const L2_HAZARDS = [
+      { r: 3, c: 0 }, { r: 3, c: 1 },
+      { r: 1, c: 2 }, { r: 2, c: 2 },
+      { r: 1, c: 4 }
+    ];
+    let l2Commands = [];
+    let l2RobotPos = { ...L2_START };
+    let l2Running = false;
+
+    function initLevel2() {
+      l2Commands = [];
+      l2RobotPos = { ...L2_START };
+      l2Running = false;
+      document.getElementById('puzzle-substatus').textContent = `Max 12 Moves`;
+      setDialogue('byte', `Ha! Try guiding Sparky across my laser grid, <strong>${state.playerName}</strong>! One wrong step and ZAP!`);
+      renderLevel2();
+    }
+
+    function renderLevel2() {
+      const stage = document.getElementById('puzzle-stage');
+      let gridHtml = '';
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const isRobot = l2RobotPos.r === r && l2RobotPos.c === c;
+          const isGoal = L2_GOAL.r === r && L2_GOAL.c === c;
+          const isHazard = L2_HAZARDS.some(h => h.r === r && h.c === c);
+
+          let cellClass = 'bg-slate-900/95 border border-slate-700';
+          let content = '';
+          if (isHazard) {
+            cellClass = 'bg-rose-950/80 border border-rose-500/70';
+            content = '⚡';
+          }
+          if (isGoal) {
+            cellClass = 'bg-emerald-950/80 border-2 border-emerald-400';
+            content = '🔋';
+          }
+          if (isRobot) {
+            content = '🤖';
+          }
+
+          gridHtml += `
+            <div class="w-11 h-11 sm:w-13 sm:h-13 rounded-xl flex items-center justify-center text-xl sm:text-2xl transition-all ${cellClass}">
+              ${content}
+            </div>
+          `;
+        }
+      }
+
+      const cmdBadges = l2Commands.length
+        ? l2Commands.map((cmd, idx) => {
+            const icons = { UP: '⬆️', DOWN: '⬇️', LEFT: '⬅️', RIGHT: '➡️' };
+            return `<span class="bg-indigo-900 border border-indigo-400/60 text-white font-code text-xs px-2 py-1 rounded-lg">${idx + 1}.${icons[cmd]}</span>`;
+          }).join('')
+        : `<span class="text-slate-500 text-xs italic">Tap direction arrows below to build Sparky's program...</span>`;
+
+      stage.innerHTML = `
+        <div class="flex flex-col md:flex-row items-center justify-center gap-6 w-full">
+          <!-- 5x5 Laser Grid -->
+          <div class="grid grid-cols-5 gap-1.5 bg-slate-950 p-3 rounded-2xl border-2 border-cyan-500/40 shadow-inner">
+            ${gridHtml}
+          </div>
+
+          <!-- Command Queue Panel -->
+          <div class="flex-1 w-full max-w-sm flex flex-col gap-3">
+            <div class="bg-slate-950 border border-slate-700 rounded-2xl p-3 min-h-[88px]">
+              <div class="flex justify-between items-center mb-1.5">
+                <span class="text-xs font-code text-cyan-300 uppercase">Sparky.program()</span>
+                <span class="text-xs text-slate-400">${l2Commands.length}/12</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${cmdBadges}</div>
+            </div>
+
+            <!-- Direction Buttons -->
+            <div class="grid grid-cols-4 gap-2">
+              <button onclick="addL2Cmd('UP')" ${l2Running ? 'disabled' : ''} class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 rounded-xl py-2.5 text-lg font-bold">⬆️</button>
+              <button onclick="addL2Cmd('DOWN')" ${l2Running ? 'disabled' : ''} class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 rounded-xl py-2.5 text-lg font-bold">⬇️</button>
+              <button onclick="addL2Cmd('LEFT')" ${l2Running ? 'disabled' : ''} class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 rounded-xl py-2.5 text-lg font-bold">⬅️</button>
+              <button onclick="addL2Cmd('RIGHT')" ${l2Running ? 'disabled' : ''} class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 rounded-xl py-2.5 text-lg font-bold">➡️</button>
+            </div>
+
+            <!-- Run / Undo / Reset Controls -->
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="runL2Program()" ${l2Running ? 'disabled' : ''} class="btn-arcade bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs sm:text-sm">
+                ▶️ RUN
+              </button>
+              <button onclick="undoL2Cmd()" ${l2Running ? 'disabled' : ''} class="btn-arcade bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs sm:text-sm">
+                ↩️ UNDO
+              </button>
+              <button onclick="clearL2Program()" ${l2Running ? 'disabled' : ''} class="btn-arcade bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm">
+                🗑️ RESET
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addL2Cmd(dir) {
+      if (l2Running || l2Commands.length >= 12) return;
+      sfx.click();
+      hideFeedback();
+      l2Commands.push(dir);
+      renderLevel2();
+    }
+
+    function undoL2Cmd() {
+      if (l2Running || l2Commands.length === 0) return;
+      sfx.click();
+      hideFeedback();
+      l2Commands.pop();
+      renderLevel2();
+    }
+
+    function clearL2Program() {
+      if (l2Running) return;
+      sfx.click();
+      hideFeedback();
+      l2Commands = [];
+      l2RobotPos = { ...L2_START };
+      renderLevel2();
+    }
+
+    async function runL2Program() {
+      if (l2Running || l2Commands.length === 0) return;
+      l2Running = true;
+      hideFeedback();
+      l2RobotPos = { ...L2_START };
+      renderLevel2();
+
+      for (let i = 0; i < l2Commands.length; i++) {
+        await new Promise(res => setTimeout(res, 300));
+        const cmd = l2Commands[i];
+        if (cmd === 'UP') l2RobotPos.r--;
+        if (cmd === 'DOWN') l2RobotPos.r++;
+        if (cmd === 'LEFT') l2RobotPos.c--;
+        if (cmd === 'RIGHT') l2RobotPos.c++;
+
+        const outOfBounds = l2RobotPos.r < 0 || l2RobotPos.r >= GRID_SIZE || l2RobotPos.c < 0 || l2RobotPos.c >= GRID_SIZE;
+        const hitLaser = L2_HAZARDS.some(h => h.r === l2RobotPos.r && h.c === l2RobotPos.c);
+
+        if (outOfBounds || hitLaser) {
+          sfx.bad();
+          l2RobotPos = { ...L2_START };
+          l2Running = false;
+          renderLevel2();
+          showFeedback('error', outOfBounds ? '⚠️ Oops! Sparky hit the grid wall! Adjust your moves and try again.' : '⚡ ZAP! Sparky touched a laser! Undo or reset your path.');
+          return;
+        }
+
+        sfx.step();
+        renderLevel2();
+
+        if (l2RobotPos.r === L2_GOAL.r && l2RobotPos.c === L2_GOAL.c) {
+          l2Running = false;
+          completeLevel();
+          return;
+        }
+      }
+
+      sfx.bad();
+      l2RobotPos = { ...L2_START };
+      l2Running = false;
+      renderLevel2();
+      showFeedback('error', 'Sparky stopped short of the 🔋 Power Core! Add a few more moves.');
+    }
+
+    // ==================== LEVEL 3: BINARY FIREWALL DECODER ====================
+    const L3_TARGETS = [5, 11, 14];
+    let l3Step = 0;
+    let l3Bits = [0, 0, 0, 0]; // Weights: 8, 4, 2, 1
+
+    function initLevel3() {
+      l3Step = 0;
+      l3Bits = [0, 0, 0, 0];
+      setDialogue('aria', `Byte locked the firewall using <strong>Binary Code</strong>—the language of 1s and 0s! Flip the switches so their values add up to each target number.`);
+      renderLevel3();
+    }
+
+    function renderLevel3() {
+      const target = L3_TARGETS[l3Step];
+      const weights = [8, 4, 2, 1];
+      const currentSum = l3Bits.reduce((acc, bit, idx) => acc + bit * weights[idx], 0);
+
+      document.getElementById('puzzle-substatus').textContent = `Firewall Gate ${l3Step + 1} of 3`;
+
+      const stage = document.getElementById('puzzle-stage');
+      stage.innerHTML = `
+        <div class="text-center mb-5">
+          <span class="text-xs uppercase tracking-wider text-slate-400 block mb-1">Target Firewall Number</span>
+          <div class="inline-block bg-amber-400/20 border-2 border-amber-400 text-amber-300 font-code font-extrabold text-3xl sm:text-4xl px-6 py-2 rounded-2xl">
+            ${target}
+          </div>
+        </div>
+
+        <!-- 4 Binary Bit Switches -->
+        <div class="grid grid-cols-4 gap-2.5 sm:gap-4 w-full max-w-md mb-5">
+          ${weights.map((w, idx) => {
+            const isOn = l3Bits[idx] === 1;
+            return `
+              <button onclick="toggleBit(${idx})" class="btn-arcade rounded-2xl p-3 sm:p-4 border-2 flex flex-col items-center transition-all ${
+                isOn
+                  ? 'bg-cyan-500/25 border-cyan-300 text-white shadow-[0_0_15px_rgba(34,211,238,0.4)]'
+                  : 'bg-slate-900 border-slate-700 text-slate-400'
+              }">
+                <span class="text-xs font-bold uppercase mb-1 text-amber-300">+${w}</span>
+                <span class="font-code text-2xl sm:text-3xl font-extrabold ${isOn ? 'text-cyan-300' : 'text-slate-500'}">
+                  ${isOn ? '1' : '0'}
+                </span>
+                <span class="text-[11px] mt-1 font-bold ${isOn ? 'text-emerald-300' : 'text-slate-500'}">
+                  ${isOn ? 'ON' : 'OFF'}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="bg-slate-950 border border-slate-700 rounded-xl px-5 py-2.5 mb-5 font-code text-sm sm:text-base">
+          Current Sum: <strong class="${currentSum === target ? 'text-emerald-400' : 'text-cyan-300'} text-lg">${currentSum}</strong> / ${target}
+        </div>
+
+        <button onclick="checkLevel3()" class="btn-arcade bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold px-7 py-3 rounded-2xl text-base">
+          🔓 UNLOCK GATE ${l3Step + 1}
+        </button>
+      `;
+    }
+
+    function toggleBit(idx) {
+      sfx.click();
+      hideFeedback();
+      l3Bits[idx] = l3Bits[idx] === 1 ? 0 : 1;
+      renderLevel3();
+    }
+
+    function checkLevel3() {
+      const weights = [8, 4, 2, 1];
+      const currentSum = l3Bits.reduce((acc, bit, idx) => acc + bit * weights[idx], 0);
+      const target = L3_TARGETS[l3Step];
+
+      if (currentSum === target) {
+        hideFeedback();
+        l3Step++;
+        if (l3Step < L3_TARGETS.length) {
+          sfx.good();
+          l3Bits = [0, 0, 0, 0];
+          renderLevel3();
+        } else {
+          completeLevel();
+        }
+      } else {
+        sfx.bad();
+        showFeedback('error', `Your switches add up to ${currentSum}, but the gate requires ${target}!`);
+      }
+    }
+
+    // ==================== LEVEL 4: QUANTUM LOGIC GATES (SVG WIRES) ====================
+    // Gate 1 = (A AND B)
+    // Gate 2 = (OR(NOT B, C)) -> Let's keep super clear & educational:
+    // Top Gate: A AND B
+    // Bottom Gate: (NOT B) OR C -> Wait: if A=true and B=true, then NOT B is false, so C must be true!
+    // Solution: A=ON, B=ON, C=ON! Or even cleaner:
+    // Top Gate: A AND B
+    // Bottom Gate: NOT C
+    // Final Gate: TopGate AND BottomGate -> Solution: A=ON, B=ON, C=OFF!
+    let l4Switches = { A: false, B: true, C: true };
+
+    function initLevel4() {
+      l4Switches = { A: false, B: true, C: true };
+      document.getElementById('puzzle-substatus').textContent = `Circuit Power`;
+      setDialogue('byte', `Grrr! You're fast, <strong>${state.playerName}</strong>! Let's see you solve my <strong>Quantum Logic Gate Circuit</strong>. Route green power to the final node!`);
+      renderLevel4();
+    }
+
+    function renderLevel4() {
+      const { A, B, C } = l4Switches;
+      const gate1 = A && B;          // AND gate
+      const gate2 = !C;              // NOT gate
+      const finalOut = gate1 && gate2; // Final AND gate
+
+      const wireOn = '#10b981';
+      const wireOff = '#334155';
+
+      const stage = document.getElementById('puzzle-stage');
+      stage.innerHTML = `
+        <p class="text-slate-300 text-xs sm:text-sm text-center mb-4">
+          Toggle Switches <strong class="text-cyan-300">A</strong>, <strong class="text-cyan-300">B</strong>, and <strong class="text-cyan-300">C</strong> so green energy flows through every gate to the Master Output!
+        </p>
+
+        <!-- Interactive Switch Row -->
+        <div class="grid grid-cols-3 gap-3 w-full max-w-md mb-4">
+          ${['A', 'B', 'C'].map(key => {
+            const on = l4Switches[key];
+            return `
+              <button onclick="toggleL4Switch('${key}')" class="btn-arcade rounded-xl p-2.5 border-2 flex items-center justify-between font-code text-xs sm:text-sm font-bold ${
+                on ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-400'
+              }">
+                <span>SW ${key}</span>
+                <span class="px-2 py-0.5 rounded ${on ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                  ${on ? 'ON' : 'OFF'}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Live SVG Circuit Wire Visualizer -->
+        <div class="w-full max-w-xl bg-slate-950/95 border border-slate-700 rounded-2xl p-3 mb-5">
+          <svg viewBox="0 0 520 180" class="w-full h-auto">
+            <!-- Wires from Inputs to Gates -->
+            <path d="M 90 35 L 195 35" stroke="${A ? wireOn : wireOff}" stroke-width="5" stroke-linecap="round"/>
+            <path d="M 90 85 L 195 62" stroke="${B ? wireOn : wireOff}" stroke-width="5" stroke-linecap="round"/>
+            <path d="M 90 140 L 195 140" stroke="${C ? wireOn : wireOff}" stroke-width="5" stroke-linecap="round"/>
+
+            <!-- Wires from Gates to Final Output -->
+            <path d="M 305 48 L 395 85" stroke="${gate1 ? wireOn : wireOff}" stroke-width="5" stroke-linecap="round"/>
+            <path d="M 305 140 L 395 102" stroke="${gate2 ? wireOn : wireOff}" stroke-width="5" stroke-linecap="round"/>
+
+            <!-- Input Nodes -->
+            <rect x="20" y="20" width="70" height="30" rx="8" fill="${A ? '#064e3b' : '#1e293b'}" stroke="${A ? wireOn : '#475569'}" stroke-width="2"/>
+            <text x="55" y="39" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">A: ${A ? '1' : '0'}</text>
+
+            <rect x="20" y="70" width="70" height="30" rx="8" fill="${B ? '#064e3b' : '#1e293b'}" stroke="${B ? wireOn : '#475569'}" stroke-width="2"/>
+            <text x="55" y="89" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">B: ${B ? '1' : '0'}</text>
+
+            <rect x="20" y="125" width="70" height="30" rx="8" fill="${C ? '#064e3b' : '#1e293b'}" stroke="${C ? wireOn : '#475569'}" stroke-width="2"/>
+            <text x="55" y="144" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">C: ${C ? '1' : '0'}</text>
+
+            <!-- Gate 1: A AND B -->
+            <rect x="195" y="24" width="110" height="48" rx="10" fill="${gate1 ? '#065f46' : '#0f172a'}" stroke="${gate1 ? wireOn : '#64748b'}" stroke-width="2.5"/>
+            <text x="250" y="45" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">A AND B</text>
+            <text x="250" y="61" font-size="9" fill="${gate1 ? '#6ee7b7' : '#94a3b8'}" text-anchor="middle">Both ON = 1</text>
+
+            <!-- Gate 2: NOT C -->
+            <rect x="195" y="116" width="110" height="48" rx="10" fill="${gate2 ? '#065f46' : '#0f172a'}" stroke="${gate2 ? wireOn : '#64748b'}" stroke-width="2.5"/>
+            <text x="250" y="137" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">NOT C</text>
+            <text x="250" y="153" font-size="9" fill="${gate2 ? '#6ee7b7' : '#94a3b8'}" text-anchor="middle">Flips C (0 → 1)</text>
+
+            <!-- Final Output Node -->
+            <rect x="395" y="62" width="105" height="62" rx="14" fill="${finalOut ? '#059669' : '#0f172a'}" stroke="${finalOut ? '#6ee7b7' : '#64748b'}" stroke-width="3"/>
+            <text x="447" y="88" font-size="12" fill="#ffffff" font-weight="bold" text-anchor="middle">FINAL AND</text>
+            <text x="447" y="108" font-size="11" fill="${finalOut ? '#fef08a' : '#f43f5e'}" font-weight="bold" text-anchor="middle">${finalOut ? '⚡ ONLINE!' : 'OFFLINE'}</text>
+          </svg>
+        </div>
+
+        <button onclick="checkLevel4()" class="btn-arcade bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold px-7 py-3 rounded-2xl text-base">
+          ⚡ ENERGIZE CORE #4
+        </button>
+      `;
+    }
+
+    function toggleL4Switch(key) {
+      sfx.click();
+      hideFeedback();
+      l4Switches[key] = !l4Switches[key];
+      renderLevel4();
+    }
+
+    function checkLevel4() {
+      const { A, B, C } = l4Switches;
+      if (A && B && !C) {
+        completeLevel();
+      } else {
+        sfx.bad();
+        showFeedback('error', 'The Final AND node needs BOTH incoming wires glowing green! Check A, B, and C.');
+      }
+    }
+
+    // ==================== LEVEL 5: LOOP DEBUGGER & BOSS OVERRIDE ====================
+    let l5Phase = 1; // 1 = Loop Bug Fix, 2 = 5-Crystal Boss Memory Sequence
+    const L5_BOSS_SEQ = [0, 2, 1, 3, 2];
+    let l5UserSeq = [];
+    let l5PlayingSeq = false;
+    let l5ActivePad = -1;
+
+    function initLevel5() {
+      l5Phase = 1;
+      l5UserSeq = [];
+      l5PlayingSeq = false;
+      l5ActivePad = -1;
+      document.getElementById('puzzle-substatus').textContent = `Boss Stage 1 of 2`;
+      setDialogue('byte', `NOOO! You reached my Master Vault! I broke the <strong>Loop Counter</strong> on the vault shield—you'll never fix it!`);
+      renderLevel5();
+    }
+
+    function renderLevel5() {
+      const stage = document.getElementById('puzzle-stage');
+
+      if (l5Phase === 1) {
+        stage.innerHTML = `
+          <div class="w-full max-w-lg">
+            <p class="text-slate-300 text-sm text-center mb-4">
+              The Vault Lock needs <strong class="text-amber-300">20 Energy Sparks</strong> to open. Each loop adds <strong class="text-cyan-300">4 Sparks</strong>. Pick the right loop repeat number!
+            </p>
+
+            <div class="bg-slate-950 border-2 border-purple-500/50 rounded-2xl p-4 font-code text-xs sm:text-sm mb-5 leading-relaxed">
+              <div class="text-slate-400">// Buggy Vault Loop Script:</div>
+              <div><span class="text-purple-400">let</span> sparks = <span class="text-emerald-400">0</span>;</div>
+              <div>
+                <span class="text-purple-400">repeat</span> ( <span class="bg-rose-500/30 border border-rose-400 text-rose-200 px-2 py-0.5 rounded font-bold">???</span> ) <span class="text-amber-300">times</span> {
+              </div>
+              <div class="pl-5 text-cyan-300">sparks = sparks + 4;</div>
+              <div>}</div>
+              <div class="text-slate-400 mt-1">// Target: sparks === 20</div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2.5">
+              ${[3, 4, 5, 6].map(num => `
+                <button onclick="checkL5Loop(${num})" class="btn-arcade bg-slate-800 hover:bg-purple-700 border-2 border-purple-400/60 rounded-2xl py-3 font-code font-extrabold text-lg text-white">
+                  ${num}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        document.getElementById('puzzle-substatus').textContent = `Boss Stage 2 of 2`;
+        const pads = [
+          { label: 'CYAN', icon: '💎', bg: 'bg-cyan-500', activeBg: 'bg-cyan-200 scale-105 shadow-[0_0_25px_#22d3ee]' },
+          { label: 'GOLD', icon: '⚡', bg: 'bg-amber-500', activeBg: 'bg-amber-200 scale-105 shadow-[0_0_25px_#fbbf24]' },
+          { label: 'PURPLE', icon: '🔮', bg: 'bg-purple-500', activeBg: 'bg-purple-200 scale-105 shadow-[0_0_25px_#c084fc]' },
+          { label: 'EMERALD', icon: '🍀', bg: 'bg-emerald-500', activeBg: 'bg-emerald-200 scale-105 shadow-[0_0_25px_#34d399]' }
+        ];
+
+        stage.innerHTML = `
+          <p class="text-slate-300 text-sm text-center mb-4">
+            Watch Byte's <strong>5-Crystal Security Code</strong> flash, then tap the crystals in the exact same order!
+          </p>
+
+          <div class="grid grid-cols-2 gap-3.5 w-full max-w-xs mb-5">
+            ${pads.map((p, idx) => `
+              <button
+                onclick="pressL5Pad(${idx})"
+                ${l5PlayingSeq ? 'disabled' : ''}
+                class="btn-arcade h-24 rounded-2xl border-2 border-white/30 flex flex-col items-center justify-center text-slate-950 font-extrabold transition-all ${
+                  l5ActivePad === idx ? p.activeBg : p.bg
+                }"
+              >
+                <span class="text-3xl mb-1">${p.icon}</span>
+                <span class="text-xs tracking-wider">${p.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button onclick="playL5BossSequence()" ${l5PlayingSeq ? 'disabled' : ''} class="btn-arcade bg-slate-800 hover:bg-slate-700 border border-cyan-400 text-cyan-300 font-bold px-4 py-2 rounded-xl text-sm">
+              🔁 Replay Pattern
+            </button>
+            <span class="font-code text-xs text-slate-400">
+              Entered: ${l5UserSeq.length} / ${L5_BOSS_SEQ.length}
+            </span>
+          </div>
+        `;
+      }
+    }
+
+    function checkL5Loop(num) {
+      if (num === 5) {
+        sfx.good();
+        hideFeedback();
+        l5Phase = 2;
+        setDialogue('aria', `Brilliant debugging, <strong>${state.playerName}</strong>! 5 × 4 = 20 Sparks! Now repeat Byte's final 5-crystal code to unlock Core #5!`);
+        renderLevel5();
+        setTimeout(playL5BossSequence, 500);
+      } else {
+        sfx.bad();
+        showFeedback('error', `${num} × 4 equals ${num * 4} Sparks, not 20! Try another loop count.`);
+      }
+    }
+
+    async function playL5BossSequence() {
+      if (l5PlayingSeq) return;
+      l5PlayingSeq = true;
+      l5UserSeq = [];
+      hideFeedback();
+      renderLevel5();
+
+      const freqs = [440, 554.37, 659.25, 880];
+      for (let i = 0; i < L5_BOSS_SEQ.length; i++) {
+        await new Promise(r => setTimeout(r, 360));
+        const padIdx = L5_BOSS_SEQ[i];
+        l5ActivePad = padIdx;
+        playTone(freqs[padIdx], 'triangle', 0.22, 0, 0.16);
+        renderLevel5();
+        await new Promise(r => setTimeout(r, 340));
+        l5ActivePad = -1;
+        renderLevel5();
+      }
+      l5PlayingSeq = false;
+      renderLevel5();
+    }
+
+    function pressL5Pad(idx) {
+      if (l5PlayingSeq) return;
+      const freqs = [440, 554.37, 659.25, 880];
+      playTone(freqs[idx], 'triangle', 0.16, 0, 0.15);
+
+      l5ActivePad = idx;
+      renderLevel5();
+      setTimeout(() => {
+        l5ActivePad = -1;
+        renderLevel5();
+      }, 160);
+
+      const expected = L5_BOSS_SEQ[l5UserSeq.length];
+      if (idx === expected) {
+        l5UserSeq.push(idx);
+        if (l5UserSeq.length === L5_BOSS_SEQ.length) {
+          completeLevel();
+        }
+      } else {
+        sfx.bad();
+        l5UserSeq = [];
+        renderLevel5();
+        showFeedback('error', `Wrong crystal! Tap "Replay Pattern" if you need to watch Byte's sequence again.`);
+      }
+    }
+
+    // ==================== VICTORY, MODALS, CLIPBOARD & DOWNLOAD ====================
+    function showVictory() {
+      stopTimer();
+      sfx.victory();
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('flex');
+      document.getElementById('btn-hint').classList.add('hidden');
+      document.getElementById('btn-hint').classList.remove('inline-flex');
+      document.getElementById('hint-box').classList.add('hidden');
+
+      document.getElementById('cert-player-name').textContent = state.playerName;
+      document.getElementById('cert-rank-badge').textContent = `${state.playerRank} Division`;
+      document.getElementById('cert-time-stat').textContent = formatTime(state.elapsedSeconds);
+      document.getElementById('screen-victory').classList.remove('hidden');
+      startConfetti();
+    }
+
+    function openCodeBookModal() {
+      sfx.click();
+      document.getElementById('codebook-modal').classList.remove('hidden');
+      document.getElementById('codebook-modal').classList.add('flex');
+    }
+
+    function closeCodeBookModal() {
+      sfx.click();
+      document.getElementById('codebook-modal').classList.add('hidden');
+      document.getElementById('codebook-modal').classList.remove('flex');
+    }
+
+    function openSecretGameCodeModal() {
+      sfx.click();
+      document.getElementById('secret-code-modal').classList.remove('hidden');
+      document.getElementById('secret-code-modal').classList.add('flex');
+    }
+
+    function closeSecretGameCodeModal() {
+      sfx.click();
+      document.getElementById('secret-code-modal').classList.add('hidden');
+      document.getElementById('secret-code-modal').classList.remove('flex');
+    }
+
+    // Safe Clipboard Copy (Works inside iframes & GitHub Pages)
+    function copySnippet(elementId, btnEl) {
+      sfx.click();
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.innerText;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        const orig = btnEl.innerHTML;
+        btnEl.innerHTML = '✅ Copied!';
+        setTimeout(() => { btnEl.innerHTML = orig; }, 1600);
+      } catch (err) {
+        // Fallback if copy blocked
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Downloadable Standalone Printable Wokwi + VS Code Guide
+    function downloadCodeBook() {
+      sfx.good();
+      const hero = state.playerName || 'Code Hero';
+      const bookHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wokwi & VS Code Maker Code Book - ${hero}</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; max-width: 780px; margin: 24px auto; padding: 0 20px; line-height: 1.5; }
+  .header { border-bottom: 3px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+  h1 { margin: 0; font-size: 22px; color: #0369a1; }
+  .badge { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: bold; }
+  h2 { font-size: 16px; color: #1e293b; border-left: 4px solid #0284c7; padding-left: 10px; margin-top: 22px; }
+  ol, ul { padding-left: 20px; font-size: 14px; }
+  li { margin-bottom: 6px; }
+  pre { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 12.5px; overflow-x: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .tip { background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-top: 18px; }
+  .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
+  @media print { .no-print { display: none !important; } body { margin: 0; } }
+</style>
+</head>
+<body>
+  <div class="no-print" style="background:#0f172a;color:#fff;padding:12px 16px;border-radius:10px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span>🖨️ <strong>Tip:</strong> Click Print and choose <strong>"Save as PDF"</strong> to keep a PDF copy!</span>
+    <button onclick="window.print()" style="background:#38bdf8;color:#0f172a;border:none;padding:8px 16px;border-radius:8px;font-weight:bold;cursor:pointer;">Print / Save as PDF</button>
+  </div>
+
+  <div class="header">
+    <div>
+      <h1>📘 Maker Code Book: Wokwi Simulation in VS Code</h1>
+      <div style="font-size:13px;color:#475569;margin-top:4px;">Unlocked by Master Code Hero: <strong>${hero}</strong></div>
+    </div>
+    <span class="badge">🎂 Birthday Quest Reward</span>
+  </div>
+
+  <h2>1. Quick Setup: Wokwi Simulator in VS Code</h2>
+  <ol>
+    <li><strong>Install Extensions:</strong> Open VS Code → Extensions (<code>Ctrl+Shift+X</code>) → install <strong>PlatformIO IDE</strong> and <strong>Wokwi Simulator</strong>.</li>
+    <li><strong>Activate Free License:</strong> Press <code>F1</code> → run <strong>Wokwi: Request a New License</strong> → sign in on your browser.</li>
+    <li><strong>Create 3 Files:</strong> Inside a new folder, create <code>src/main.cpp</code>, <code>diagram.json</code>, and <code>wokwi.toml</code>.</li>
+    <li><strong>Run &amp; Check:</strong> Build your project, press <code>F1</code> → <strong>Wokwi: Start Simulator</strong>, click buttons with your mouse, and check output in the bottom Serial Monitor!</li>
+  </ol>
+
+  <h2>2. Config Files (ESP32 + Blue LED on GPIO 21 + Button on GPIO 4)</h2>
+  <div class="grid">
+    <div>
+      <strong>wokwi.toml</strong>
+      <pre>[wokwi]
+version = 1
+firmware = ".pio/build/esp32dev/firmware.bin"
+elf = ".pio/build/esp32dev/firmware.elf"</pre>
+    </div>
+    <div>
+      <strong>diagram.json</strong>
+      <pre>{
+  "version": 1,
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp" },
+    { "type": "wokwi-led", "id": "led1", "attrs": { "color": "blue" } },
+    { "type": "wokwi-pushbutton", "id": "btn1" }
+  ],
+  "connections": [
+    [ "esp:21", "led1:A", "yellow" ],
+    [ "esp:GND.1", "led1:C", "black" ],
+    [ "esp:4", "btn1:1.l", "green" ],
+    [ "esp:GND.2", "btn1:2.r", "black" ]
+  ]
+}</pre>
+    </div>
+  </div>
+
+  <h2>3. Project 1: Blinking Birthday Beacon (ESP32 + LED)</h2>
+  <pre>#include &lt;Arduino.h&gt;
+
+const int LED_PIN = 21;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);
+  Serial.println("Happy Birthday, ${hero}!");
+}
+
+void loop() {
+  digitalWrite(LED_PIN, HIGH); // Turn LED ON
+  delay(500);                  // Wait 0.5 seconds
+  digitalWrite(LED_PIN, LOW);  // Turn LED OFF
+  delay(500);
+}</pre>
+
+  <h2>4. Project 2: Interactive Party Button &amp; Buzzer</h2>
+  <pre>#include &lt;Arduino.h&gt;
+
+const int BTN_PIN = 4;
+const int LED_PIN = 21;
+const int BUZZER_PIN = 18;
+
+void setup() {
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(BTN_PIN) == LOW) {
+    digitalWrite(LED_PIN, HIGH);
+    tone(BUZZER_PIN, 523, 200);
+    delay(250);
+  } else {
+    digitalWrite(LED_PIN, LOW);
+  }
+}</pre>
+
+  <h2>5. Cool IoT Gadgets to Simulate Next</h2>
+  <div class="grid">
+    <div class="card"><strong>📡 Ultrasonic Spy Radar:</strong> ESP32 + HC-SR04 sensor to measure distance and trigger an alarm.</div>
+    <div class="card"><strong>🌦️ Smart Weather Station:</strong> ESP32 + DHT22 temperature sensor + OLED mini screen.</div>
+  </div>
+
+  <div class="tip">
+    <strong>🎬 Video Tutorials:</strong> Search YouTube for <em>"Wokwi Simulator in VS Code ESP32 tutorial"</em> to watch step-by-step circuit builds!
+  </div>
+</body>
+</html>`;
+
+      const blob = new Blob([bookHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Wokwi_VSCode_CodeBook_${hero.replace(/\s+/g, '_')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // -------------------- AMBIENT STARFIELD & CONFETTI CANVASES --------------------
+    function initStarfield() {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const stars = Array.from({ length: 55 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.6 + 0.4,
+        alpha: Math.random(),
+        delta: (Math.random() * 0.015) + 0.004
+      }));
+
+      function drawStars() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(s => {
+          s.alpha += s.delta;
+          if (s.alpha >= 1 || s.alpha <= 0.15) s.delta = -s.delta;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(148, 197, 255, ${s.alpha})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(drawStars);
+      }
+      drawStars();
+    }
+
+    let confettiAnimId = null;
+    function startConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      canvas.classList.remove('hidden');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#22d3ee', '#fbbf24', '#a855f7', '#10b981', '#f43f5e'];
+      const pieces = Array.from({ length: 100 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: Math.random() * 10 + 6,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 3 + 2,
+        vx: Math.random() * 2 - 1,
+        rot: Math.random() * 360
+      }));
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += 4;
+          if (p.y > canvas.height) {
+            p.y = -15;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        confettiAnimId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function stopConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      canvas.classList.add('hidden');
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+    }
+
+    window.addEventListener('resize', () => {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas.classList.contains('hidden')) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', initStarfield);
+  </script>
+</body>
+</html>
